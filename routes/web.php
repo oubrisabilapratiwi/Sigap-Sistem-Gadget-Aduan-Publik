@@ -34,6 +34,16 @@ Route::middleware('guest')->group(function () {
     Route::post('/masuk', [AuthController::class, 'login'])->middleware('throttle:8,1');
     Route::get('/daftar', [AuthController::class, 'showRegister'])->name('register');
     Route::post('/daftar', [AuthController::class, 'register'])->middleware('throttle:6,1');
+
+    // Lupa password (simulasi tanpa email)
+    Route::get('/lupa-password', [AuthController::class, 'showForgotPassword'])->name('password.request');
+    Route::post('/lupa-password', [AuthController::class, 'resetPassword'])->middleware('throttle:6,1');
+
+    // Ganti soal captcha via AJAX: /captcha/login atau /captcha/forgot
+    Route::get('/captcha/{context}', [AuthController::class, 'refreshCaptcha'])
+        ->whereIn('context', ['login', 'forgot'])
+        ->middleware('throttle:30,1')
+        ->name('captcha.refresh');
 });
 
 Route::post('/keluar', [AuthController::class, 'logout'])->middleware('auth')->name('logout');
@@ -70,6 +80,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'can:admin.access'])
         Route::get('/petugas', [Admin\OfficerController::class, 'index'])->name('officers.index');
         Route::post('/petugas', [Admin\OfficerController::class, 'store'])->name('officers.store');
         Route::patch('/petugas/{user}/status', [Admin\OfficerController::class, 'toggle'])->name('officers.toggle');
+        Route::patch('/petugas/{user}/password', [Admin\OfficerController::class, 'resetPassword'])
+            ->middleware('throttle:20,1')->name('officers.password');
     });
 });
 

@@ -10,6 +10,7 @@ use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
@@ -69,5 +70,29 @@ class OfficerController extends Controller
         return back()->with('success', $user->is_active
             ? "Akun {$user->name} diaktifkan kembali."
             : "Akun {$user->name} dinonaktifkan.");
+    }
+
+    /** Admin mereset kata sandi akun Petugas secara langsung. */
+    public function resetPassword(Request $request, User $user): RedirectResponse
+    {
+        // Hanya akun petugas yang boleh direset dari halaman ini.
+        abort_unless($user->isOfficer(), 404);
+
+        // Error bag per petugas, supaya pesan error muncul di modal petugas yang benar.
+        $request->validateWithBag('resetPassword' . $user->id, [
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ], [
+            'password.required' => 'Kata sandi baru wajib diisi.',
+            'password.min' => 'Kata sandi baru minimal 8 karakter.',
+            'password.confirmed' => 'Konfirmasi kata sandi baru tidak cocok.',
+        ]);
+
+        $user->forceFill([
+            'password' => Hash::make($request->input('password')),
+            // Memutus sesi "Ingat saya" petugas di perangkat lain.
+            'remember_token' => Str::random(60),
+        ])->save();
+
+        return back()->with('success', "Kata sandi petugas {$user->name} berhasil direset. Sampaikan kata sandi baru kepada yang bersangkutan.");
     }
 }

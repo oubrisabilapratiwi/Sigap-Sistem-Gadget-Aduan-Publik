@@ -24,6 +24,8 @@
                         <p class="mt-1 break-all text-sm text-slate-500">{{ $o->email }}</p>
                         @if ($o->phone)<p class="mt-0.5 text-sm text-slate-400">{{ $o->phone }}</p>@endif
                     </div>
+                    <div class="flex shrink-0 items-center gap-2">
+                    @include('admin.officers._reset-password', ['officer' => $o])
                     <form method="POST" action="{{ route('admin.officers.toggle', $o) }}" class="shrink-0"
                           data-confirm="{{ $o->is_active ? $o->name . ' tidak akan bisa masuk dan tidak muncul lagi dalam pilihan disposisi. Tugas yang sedang berjalan tidak berubah.' : $o->name . ' akan bisa masuk kembali dan menerima tugas baru.' }}"
                           data-confirm-title="{{ $o->is_active ? 'Nonaktifkan akun petugas?' : 'Aktifkan kembali akun petugas?' }}"
@@ -35,6 +37,7 @@
                             <i data-lucide="{{ $o->is_active ? 'user-x' : 'user-check' }}" class="h-4 w-4"></i> <span class="hidden sm:inline">{{ $o->is_active ? 'Nonaktifkan' : 'Aktifkan' }}</span>
                         </button>
                     </form>
+                    </div>
                 </div>
 
                 <div class="mt-4 flex items-center justify-between gap-3 sm:pl-16">
