@@ -67,6 +67,8 @@ class DemoDataSeeder extends Seeder
         $citizenNames = [
             'Budi Santoso', 'Siti Nurhaliza', 'Agus Prasetyo', 'Rina Wulandari', 'Dimas Pratama',
             'Maya Kusuma', 'Fajar Nugroho', 'Lestari Putri', 'Hendra Gunawan', 'Ayu Permata',
+            'Rudi Hermawan', 'Nina Safitri', 'Yoga Saputra', 'Indah Lestari', 'Bayu Firmansyah',
+            'Putri Amelia', 'Joko Susilo', 'Wulan Sari', 'Eko Wahyudi', 'Dina Marlina',
         ];
         $citizens = collect($citizenNames)->map(function ($name, $i) use ($passwordWarga, $regions) {
             $user = User::updateOrCreate(['email' => Str::slug($name, '.') . '@gmail.com'], [
@@ -90,11 +92,11 @@ class DemoDataSeeder extends Seeder
 
         // Format tiap baris:
         // [kategori, judul, alamat, wilayah, lat, lng, status, JUMLAH DUKUNGAN, umur laporan (hari lalu)]
-        // Jumlah dukungan ditulis apa adanya ke kolom upvotes_count (>= 10 = "Prioritas").
+        // Jumlah dukungan ditulis apa adanya ke kolom upvotes_count (>= 10 = "Prioritas"), maksimal 19.
         $samples = [
-            ['jalan-rusak', 'Lubang besar di depan SDN 03 membahayakan pengendara', 'Jl. Melati Raya No. 12, depan SDN 03', 'Menteng', -6.1953, 106.8312, 'in_progress', 9, 6],
-            ['lampu-jalan', 'Lampu penerangan jalan mati sepanjang 300 meter', 'Jl. Kenanga Timur, dekat Pos Ronda RW 05', 'Tebet', -6.2261, 106.8537, 'verified', 8, 4],
-            ['saluran-air', 'Selokan tersumbat sampah, air meluap saat hujan', 'Gg. Mawar III, RT 04/RW 02', 'Cempaka Putih', -6.1776, 106.8715, 'submitted', 7, 2],
+            ['jalan-rusak', 'Lubang besar di depan SDN 03 membahayakan pengendara', 'Jl. Melati Raya No. 12, depan SDN 03', 'Menteng', -6.1953, 106.8312, 'in_progress', 15, 6],
+            ['lampu-jalan', 'Lampu penerangan jalan mati sepanjang 300 meter', 'Jl. Kenanga Timur, dekat Pos Ronda RW 05', 'Tebet', -6.2261, 106.8537, 'verified', 12, 4],
+            ['saluran-air', 'Selokan tersumbat sampah, air meluap saat hujan', 'Gg. Mawar III, RT 04/RW 02', 'Cempaka Putih', -6.1776, 106.8715, 'submitted', 10, 2],
             ['sampah-liar', 'Tumpukan sampah liar di pinggir kali sudah dua minggu', 'Jl. Kali Baru Barat, samping jembatan', 'Kemayoran', -6.1662, 106.8466, 'in_progress', 6, 5],
             ['pohon', 'Pohon besar miring dan hampir menimpa kabel listrik', 'Jl. Cendana No. 7, depan taman lingkungan', 'Menteng', -6.2012, 106.8379, 'done', 5, 8],
             ['jalan-rusak', 'Aspal mengelupas dan bergelombang di tikungan', 'Jl. Ragunan Raya, dekat halte', 'Pasar Minggu', -6.2891, 106.8203, 'submitted', 4, 1],
@@ -161,8 +163,17 @@ class DemoDataSeeder extends Seeder
                 $this->log($report, $officer, ReportStatus::Done, 'Perbaikan selesai dikerjakan. Mohon dikonfirmasi bila masih ada kendala.', $at);
             }
 
-            // Jumlah dukungan sesuai angka yang Anda tulis di $samples
-            $report->update(['upvotes_count' => $upvotes]);
+            // Dukungan dibuat sebagai data asli di report_votes (bukan pemilik laporan),
+            // supaya tombol Dukung di demo menghitung dari angka yang benar.
+            $citizens->reject(fn ($c) => $c->id === $owner->id)
+                ->shuffle()
+                ->take($upvotes)
+                ->each(fn ($c) => $report->votes()->create([
+                    'user_id' => $c->id,
+                    'created_at' => $createdAt->copy()->addHours(rand(1, 24)),
+                    'updated_at' => $createdAt,
+                ]));
+            $report->update(['upvotes_count' => $report->votes()->count()]);
         }
 
         Model::reguard();
